@@ -1,0 +1,42 @@
+#!/bin/bash
+
+# 1. Check if the user provided an argument
+if [ -z "$1" ]; then
+    echo "Usage: log-archive <log-directory>"
+    exit 1
+fi
+
+LOG_DIR="$1"
+
+# 2. Verify the provided directory exists
+if [ ! -d "$LOG_DIR" ]; then
+    echo "Error: Directory '$LOG_DIR' does not exist."
+    exit 1
+fi
+
+# 3. Define the destination and log file locations
+# Using a local 'archives' directory for safety, but this can be changed to /var/log/archives if running with sudo
+ARCHIVE_DEST="./archives"
+ARCHIVE_RECORD="$ARCHIVE_DEST/archive_record.log"
+
+# Create the destination directory if it doesn't already exist
+mkdir -p "$ARCHIVE_DEST"
+
+# 4. Generate the timestamp and archive filename
+TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+ARCHIVE_FILENAME="logs_archive_${TIMESTAMP}.tar.gz"
+FULL_ARCHIVE_PATH="$ARCHIVE_DEST/$ARCHIVE_FILENAME"
+
+# 5. Compress the directory
+# -c: create, -z: gzip, -f: file
+# -C: change to the target directory first so the archive doesn't include the full absolute path hierarchy
+if tar -czf "$FULL_ARCHIVE_PATH" -C "$LOG_DIR" .; then
+    # 6. Log the successful operation
+    CURRENT_TIME=$(date +"%Y-%m-%d %H:%M:%S")
+    echo "[$CURRENT_TIME] Successfully archived '$LOG_DIR' to '$FULL_ARCHIVE_PATH'" >> "$ARCHIVE_RECORD"
+    
+    echo "Logs successfully compressed and saved to: $FULL_ARCHIVE_PATH"
+else
+    echo "Error: Failed to compress logs."
+    exit 1
+fi
